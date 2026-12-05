@@ -36,8 +36,10 @@ app.post("/level/:id", (req, res) => {
             console.error("Error saving level data", err);
             return res.status(500).send("Server Error");
         }
-        // res.send("Level saved succesfully!");
-        res.send("Level saved succesfully!" + "\n" + req.body);
+        res.json({
+            message: "Level saved successfully!",
+            data: levelData
+        });
 
     });
 });

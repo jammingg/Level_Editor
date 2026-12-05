@@ -1,5 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
-    let blockCounter = 0;
+    const counters = {
+        block: 0,
+        column: 0,
+        ceiling: 0,
+        pig: 0,
+        explosive: 0
+    };  
 
     const editor = document.getElementById('editor');
     const levelIdInput = document.getElementById('level-id');
@@ -28,8 +34,8 @@ document.addEventListener("DOMContentLoaded", () => {
             function onMove(event) {
                 const left = Math.min(Math.max(0, startLeft + event.clientX - startX), maxLeft);
                 const top = Math.min(Math.max(0, startTop + event.clientY - startY), maxTop);
-                el.style.left = `${left}px`;
-                el.style.top = `${top}px`;
+                el.style.left = px(left);
+                el.style.top = px(top);
             }
 
             function onUp(event) {
@@ -43,39 +49,58 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    function createBlock(id, x, y) {
-        const block = document.createElement('div');
-        block.className = "block";
-        block.id = id;
-        block.style.top = px(x);
-        block.style.left = px(y);
-        editor.appendChild(block);
-        return block;
+    // create the DOM element
+    function createElement(className, offsetX, offsetY, objectId) {
+        const object = document.createElement("div");
+        object.className = className;
+        if(objectId){
+            object.id = objectId;
+
+            const index = Number(objectId.split("-").pop());
+            counters[className] = Math.max(counters[className], index + 1);
+        }
+        else{
+            object.id = `${className}-${counters[className]++}`;
+        }
+        object.style.left = offsetX;
+        object.style.top = offsetY;
+
+        editor.appendChild(object);
+
+        return object;
     }
 
-    // TODO: Add Columns
-    // TODO: Ceilings (triangles)
-    // TODO: Pigs (circle or something)
-    // TODO: Explosives :) maybe :)
-    // 
 
-    document.getElementById("add-block").addEventListener("click", () => {
-        const blockID = `block-${blockCounter++}`;
-        const block = createBlock(blockID, "10px", "10px");
-        makeDraggable(block, editor, (event) => { });
+    // adding objects to the screen
+    function createObject(className, offsetX, offsetY, objectId) {
+        const object = createElement(className, offsetX, offsetY, objectId);
 
-        block.addEventListener("click", (event) => {
+        makeDraggable(object, editor, (event) => { });
+
+        object.addEventListener("click", (event) => {
             event.stopPropagation();
         });
 
-        block.addEventListener("contextmenu", (e) => {
-            e.preventDefault();
-            if (confirm("Delete this block?")) {
-                block.remove();
+        object.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+
+            if (confirm(`Delete this ${className}?`)) {
+                object.remove();
             }
+        });
+
+        return object;
+    }
+
+    // register the buttons
+    Object.keys(counters).forEach(type => {
+        document.getElementById(`add-${type}`).addEventListener("click", () => {
+            createObject(type, px(10), px(10));
         });
     });
 
+
+    // Save
     document.getElementById('save-level').addEventListener("click", async () => {
         const levelId = levelIdInput.value.trim();
 
@@ -84,7 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const levelData = Array.from(document.querySelectorAll(".block"), (b) => {
+        const selector = Object.keys(counters).map(type => `.${type}`).join(", ");
+        const levelData = Array.from(document.querySelectorAll(selector), (b) => {
             const { width, height } = contentSize(b);
             return {
                 id: b.id,
@@ -92,7 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 y: b.offsetTop,
                 width,
                 height,
-                type: "block"
+                type: b.className
             };
         });
 
@@ -108,18 +134,62 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify(levelData)
             })
 
-            const text = await res.text();
             if (!res.ok) {
-                alert("Error saving level: " + text);
+                alert("Error saving level: " + await res.text());
                 return;
             }
-            alert(text);
-        } catch {
+
+            const result = await res.json();
+            alert(result.message);
+            document.getElementById("server-response").textContent = "Saved value: " + JSON.stringify(result.data, null, 2);
+
+        } catch(err) {
             alert("Error saving level: " + err.message);
         }
+   
+    });
 
-        // TODO: Return data from server, not just message.
-        
+    // Load
+    document.getElementById('load-level').addEventListener("click", async () => {
+        const levelId = levelIdInput.value.trim();
+
+        if (!levelId) {
+            alert("Please enter a Level ID to load");
+            return;
+        }
+
+        try {
+            const res = await fetch('/level/' + encodeURIComponent(levelId));
+
+            if (!res.ok) {
+                alert("Error loading level: " + await res.text());
+                return;
+            }
+
+            const result = await res.json();
+            
+            // console.log(result);
+            
+            // createObject(className, offsetX, offsetY, objectId)
+
+            clearEditor();
+            result.forEach(res => { 
+                // console.log(res.type);
+                // console.log(res.x);
+                // console.log(res.y);
+                // console.log(res.id);
+                createObject(res.type, px(res.x), px(res.y), res.id);
+            });
+
+            Object.keys(counters).forEach(type => {
+                console.log(counters[type]);
+            });
+
+
+        } catch(err) {
+            alert("Error loading level: " + err.message);
+        }
+   
     });
 
     function contentSize(el) {
@@ -130,5 +200,12 @@ document.addEventListener("DOMContentLoaded", () => {
         };
     }
 
+    function clearEditor() {
+        editor.innerHTML = "";
+        // reset counters
+        Object.keys(counters).forEach(type => {
+            counters[type] = 0;
+        });
+    }
 
 });

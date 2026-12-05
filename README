@@ -1,0 +1,15 @@
+github:
+https://github.com/jammingg/Level_Editor
+
+A web-based level editor for creating and editing AnBird game levels.
+Users can design levels, save them as JSON files, and load existing levels.
+
+Install the required dependencies:
+
+    npm install
+
+Start the server:
+
+    npm run start
+
+Open the local server URL in your browser.
