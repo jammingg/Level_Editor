@@ -20,7 +20,7 @@
 
 .column {
     width: 5px;
-    height: 45px;
+    height: 50px;
     background-color: #c48c63;
     position: absolute;
     cursor: move;
@@ -67,3 +67,25 @@
     .explosive:hover {
         opacity: 0.8;
     }
+
+.catapult{
+    width: 80px;
+    height: 80px;
+    background: #000000;
+    position: absolute;
+    cursor: move;
+    clip-path: polygon(
+        12% 6%,
+        28% 6%,
+        50% 42%,
+        72% 6%,
+        88% 6%,
+        58% 52%,
+        58% 94%,
+        42% 94%,
+        42% 52%
+    );
+}
+    .catapult:hover {
+            opacity: 0.8;
+        }

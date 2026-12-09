@@ -4,9 +4,11 @@ document.addEventListener("DOMContentLoaded", () => {
         column: 0,
         ceiling: 0,
         pig: 0,
-        explosive: 0
+        explosive: 0,
+        catapult: 0
     };  
 
+    // get editor
     const editor = document.getElementById('editor');
     const levelIdInput = document.getElementById('level-id');
 
